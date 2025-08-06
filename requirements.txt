@@ -1,0 +1,4 @@
+numpy      # runtime dependency
+pytest     # for running tests (dev-only)
+wheel      # for building .whl (dev-only)
+
