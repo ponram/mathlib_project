@@ -1,36 +1,25 @@
 pipeline {
     agent any
 
-    environment {
-        VENV = 'venv'
-    }
-
     stages {
-        stage('Create Virtualenv') {
+        stage('Setup Python Environment') {
             steps {
-                sh 'python3 -m venv $VENV'
+                sh 'python3 -m venv venv'
+                sh './venv/bin/pip install --upgrade pip'
+                sh './venv/bin/pip install -r requirements.txt'
             }
         }
-        stage('Install Dependencies') {
-            steps {
-                sh '. $VENV/bin/activate && pip install -r requirements.txt'
-            }
-        }
-        stage('Run Tests') {
-            steps {
-                sh '. $VENV/bin/activate && pytest'
-            }
-        }
+
         stage('Build Wheel') {
             steps {
-                sh '. $VENV/bin/activate && python setup.py bdist_wheel'
+                sh './venv/bin/python setup.py bdist_wheel'
             }
         }
-    }
 
-    post {
-        always {
-            echo "Pipeline execution completed"
+        stage('Run Unit Tests') {
+            steps {
+                sh './venv/bin/python -m pytest tests'
+            }
         }
     }
 }
