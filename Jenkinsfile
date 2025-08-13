@@ -2,25 +2,39 @@ pipeline {
     agent any
 
     stages {
-        stage('Setup Python Environment') {
+        stage('Checkout') {
             steps {
-                sh 'python3 -m venv venv'
-                sh './venv/bin/pip install --upgrade pip'
-                sh './venv/bin/pip install -r requirements.txt'
+                checkout scm
             }
         }
 
-        stage('Build Wheel') {
+        stage('Set up Python venv') {
             steps {
-                sh './venv/bin/python setup.py bdist_wheel'
+                sh '''
+                    python3 -m venv venv
+                    . venv/bin/activate
+                    pip install --upgrade pip
+                    pip install -r requirements.txt
+                    pip install pytest
+                '''
             }
         }
 
-        stage('Run Unit Tests') {
+        stage('Run Tests') {
             steps {
-                sh './venv/bin/python -m pytest tests'
+                sh '''
+                    . venv/bin/activate
+                    # Run tests directly from the source without building/installing a package
+                    pytest --maxfail=1 --disable-warnings -q
+                '''
             }
         }
     }
-}
 
+    post {
+        always {
+            junit '**/test-results/*.xml' // Optional if using pytest-junitxml
+            cleanWs()
+        }
+    }
+}
